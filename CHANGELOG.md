@@ -5,6 +5,15 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- **DOMPurify 3.5.3** (pulled in by Monaco, forced through `overrides`): fixes GHSA-qm7q-q8h9-jg8q
+  and GHSA-hrxw-jjj6-2g2j. The pane does not use the affected option, `SAFE_FOR_TEMPLATES`.
+- **vue-i18n 11.4.26**: fixes GHSA-786j-gfwp-vhm5, GHSA-9qc3-h48f-7h96 and GHSA-7356-3q55-jvxm. The
+  pane does not use the affected options, `escapeParameter` and `sanitizeTranslatedHtml`.
+- vite 6.4.6 in the build chain: fixes GHSA-p4f5-76q4-ffq7, which is about a development server
+  exposed to the network; it is not part of the shipped add-in.
+
 ## [0.10.0] — 2027-01-01
 
 ### Changed
