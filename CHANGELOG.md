@@ -5,6 +5,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] — 2027-01-01
+
 ### Changed
 
 - **Interface pass.** Sections are ruled off from one another, each has a single filled button,
