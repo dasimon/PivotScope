@@ -20,51 +20,46 @@ defineEmits<{
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row">
-      <h2 style="flex: 1">{{ t('provenance.title') }}</h2>
-      <button :disabled="busy" @click="$emit('describe')">
+  <p v-if="!context?.isOlap" class="notice">
+    {{ describeDiagnostic(context, t) }}
+  </p>
+
+  <section v-else class="section">
+    <div class="section-head">
+      <h2>{{ t('provenance.title') }}</h2>
+      <!-- The tab follows the cursor by itself: this only asks again. -->
+      <button :class="{ secondary: provenance }" :disabled="busy" @click="$emit('describe')">
         {{ busy ? t('common.reading') : t('provenance.analyse') }}
       </button>
     </div>
 
-    <p v-if="!context?.isOlap" class="notice">
-      {{ describeDiagnostic(context, t) }}
-    </p>
+    <p v-if="!provenance" class="notice">{{ t('provenance.intro') }}</p>
 
-    <p v-else-if="!provenance" class="notice">
-      {{ t('provenance.intro') }}
-    </p>
-
+    <!-- Read from top to bottom: the figure, where it sits, what computes it,
+         and what that is made of in turn. -->
     <template v-else>
-      <div class="field">
-        <span class="field-label">{{ t('provenance.coordinates') }}</span>
-        <pre>{{ provenance.tuple }}</pre>
-      </div>
-
-      <div v-if="provenance.measure" class="field">
-        <span class="field-label">{{ t('provenance.measure') }}</span>
-        <div>{{ provenance.measure }}</div>
-      </div>
-
-      <div v-if="provenance.coordinates.length" class="field">
-        <span class="field-label">{{ t('provenance.context') }}</span>
-        <ul class="tree">
+      <div class="figure">
+        <p v-if="provenance.measure" class="measure mono">{{ provenance.measure }}</p>
+        <ul v-if="provenance.coordinates.length" class="coordinates" :aria-label="t('provenance.context')">
           <li v-for="c in provenance.coordinates" :key="c" class="leaf">{{ c }}</li>
         </ul>
+        <!-- The same facts as one MDX tuple, to paste elsewhere. -->
+        <details :open="!provenance.measure">
+          <summary class="field-label">{{ t('provenance.coordinates') }}</summary>
+          <pre>{{ provenance.tuple }}</pre>
+        </details>
       </div>
 
       <!-- A physical measure or an unreadable script are not errors:
            grey, not red. -->
       <p v-if="provenance.note" class="notice">{{ provenance.note }}</p>
 
-      <template v-if="provenance.expression">
-        <div class="row">
+      <div v-if="provenance.expression" class="field">
+        <div class="section-head">
           <span class="field-label" style="flex: 1">
-            {{ t('provenance.expression') }}
-            <template v-if="provenance.startLine">
-              {{ t('provenance.atLine', { line: provenance.startLine }) }}
-            </template>
+            {{ provenance.startLine
+              ? t('provenance.expressionAtLine', { line: provenance.startLine })
+              : t('provenance.expression') }}
           </span>
           <button class="secondary" @click="$emit('explain', provenance.expression)">
             {{ t('provenance.explainWithAi') }}
@@ -73,15 +68,15 @@ defineEmits<{
         <MdxEditor
           :model-value="provenance.expression"
           readonly
-          height="160px"
+          height="150px"
           @update:model-value="() => {}"
         />
-      </template>
+      </div>
 
       <template v-if="provenance.dependencies">
         <div class="field">
           <span class="field-label">{{ t('provenance.uses') }}</span>
-          <ul class="tree">
+          <ul class="chain">
             <DependencyTree :node="provenance.dependencies.root" />
           </ul>
         </div>
@@ -91,12 +86,34 @@ defineEmits<{
             {{ t('provenance.usedBy', { count: provenance.dependencies.usedBy.length }) }}
           </span>
           <div class="chips">
-            <span v-for="u in provenance.dependencies.usedBy" :key="u" class="chip">
-              {{ u }}
-            </span>
+            <span v-for="u in provenance.dependencies.usedBy" :key="u" class="chip">{{ u }}</span>
           </div>
         </div>
       </template>
     </template>
-  </div>
+  </section>
 </template>
+
+<style scoped>
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* The subject of the whole tab: the one line set larger than the rest. */
+.measure {
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.coordinates,
+.chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.figure pre {
+  margin-top: 4px;
+}
+</style>

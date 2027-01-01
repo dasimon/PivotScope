@@ -47,6 +47,7 @@ const draft = ref<Definition>({
 })
 
 const addToPivot = ref(true)
+const form = ref<HTMLElement | null>(null)
 
 const hierarchies = computed(() =>
   (props.meta?.dimensions ?? []).flatMap(d =>
@@ -117,6 +118,9 @@ function load(stored: StoredCalculation) {
     parentHierarchy: stored.definition.parentHierarchy ?? '',
     solveOrder: stored.definition.solveOrder,
   }
+  // The form is above the library, often out of sight: without this, the
+  // click looks like it did nothing.
+  form.value?.scrollIntoView({ block: 'start' })
 }
 
 /**
@@ -138,27 +142,29 @@ function kindLabel(kind: string): string {
 </script>
 
 <template>
-  <div class="stack">
-    <h2>{{ t('calc.title') }}</h2>
+  <p v-if="!context?.isOlap" class="notice">
+    {{ describeDiagnostic(context, t) }}
+  </p>
 
-    <p v-if="!context?.isOlap" class="notice">
-      {{ describeDiagnostic(context, t) }}
-    </p>
+  <div v-else class="stack">
+    <section ref="form" class="section">
+      <h2>{{ t('calc.title') }}</h2>
 
-    <template v-else>
-      <label>
-        {{ t('calc.kind') }}
-        <select v-model="draft.kind">
-          <option value="Measure">{{ t('calc.kindMeasure') }}</option>
-          <option value="Member">{{ t('calc.kindMember') }}</option>
-          <option value="Set">{{ t('calc.kindSet') }}</option>
-        </select>
-      </label>
+      <div class="cols">
+        <label>
+          {{ t('calc.kind') }}
+          <select v-model="draft.kind">
+            <option value="Measure">{{ t('calc.kindMeasure') }}</option>
+            <option value="Member">{{ t('calc.kindMember') }}</option>
+            <option value="Set">{{ t('calc.kindSet') }}</option>
+          </select>
+        </label>
 
-      <label>
-        {{ t('calc.name') }}
-        <input v-model="draft.name" :placeholder="t('calc.namePlaceholder')" />
-      </label>
+        <label>
+          {{ t('calc.name') }}
+          <input v-model="draft.name" :placeholder="t('calc.namePlaceholder')" />
+        </label>
+      </div>
 
       <label v-if="isMember">
         {{ t('calc.parentHierarchy') }}
@@ -170,15 +176,23 @@ function kindLabel(kind: string): string {
         </select>
       </label>
 
-      <label v-if="isMeasure">
-        {{ t('calc.displayFolder') }}
-        <input v-model="draft.displayFolder" :placeholder="t('calc.displayFolderPlaceholder')" />
-      </label>
+      <!-- Above all, no <label> around the editor: a label intercepts
+           clicks and redirects focus to its first control, which prevents
+           Monaco from taking it. Observed during acceptance testing. -->
+      <div class="field">
+        <span class="field-label">{{ t('calc.expression') }}</span>
+        <MdxEditor v-model="draft.expression" height="150px" @run="apply" />
+      </div>
 
-      <template v-if="isMember">
+      <div class="cols">
+        <label v-if="isMeasure">
+          {{ t('calc.displayFolder') }}
+          <input v-model="draft.displayFolder" :placeholder="t('calc.displayFolderPlaceholder')" />
+        </label>
+
         <!-- Excel's NumberFormat for a calculated member is an enumeration
              (default / number / percent), not a format string. -->
-        <label>
+        <label v-if="isMember">
           {{ t('calc.numberFormat') }}
           <select v-model="draft.numberFormat">
             <option value="">{{ t('calc.numberFormatDefault') }}</option>
@@ -186,24 +200,16 @@ function kindLabel(kind: string): string {
             <option value="percent">{{ t('calc.numberFormatPercent') }}</option>
           </select>
         </label>
-        <p class="muted">{{ t('calc.numberFormatHint') }}</p>
-      </template>
 
-      <!-- Above all, no <label> around the editor: a label intercepts
-           clicks and redirects focus to its first control, which prevents
-           Monaco from taking it. Observed during acceptance testing. -->
-      <div class="field">
-        <span class="field-label">{{ t('calc.expression') }}</span>
-        <MdxEditor v-model="draft.expression" height="180px" @run="apply" />
+        <label>
+          {{ t('calc.solveOrder') }}
+          <input v-model.number="draft.solveOrder" type="number" />
+        </label>
       </div>
+      <p v-if="isMember" class="muted">{{ t('calc.numberFormatHint') }}</p>
 
-      <label>
-        {{ t('calc.solveOrder') }}
-        <input v-model.number="draft.solveOrder" type="number" />
-      </label>
-
-      <label v-if="isMeasure" class="row" style="gap: 6px">
-        <input type="checkbox" v-model="addToPivot" style="width: auto" />
+      <label v-if="isMeasure" class="check">
+        <input v-model="addToPivot" type="checkbox" />
         {{ t('calc.addToPivot') }}
       </label>
 
@@ -220,24 +226,28 @@ function kindLabel(kind: string): string {
           {{ t('calc.saveToLibrary') }}
         </button>
       </div>
+    </section>
 
-      <div class="row">
-        <h2 style="flex: 1; margin: 0">{{ t('calc.onThisTable') }}</h2>
-        <button class="secondary" :disabled="busy" @click="$emit('load')">
+    <section class="section">
+      <div class="section-head">
+        <h2>{{ t('calc.onThisTable') }}</h2>
+        <button class="ghost" :disabled="busy" @click="$emit('load')">
           {{ calculations.length ? t('common.reload') : t('common.load') }}
         </button>
       </div>
 
       <p v-if="!calculations.length" class="notice">{{ t('calc.none') }}</p>
-      <ul v-else class="tree" style="padding-left: 0; list-style: none">
+      <ul v-else class="items">
         <li v-for="c in calculations" :key="c.name">
           <div class="row">
-            <span style="flex: 1; min-width: 0" class="wrap-text">
-              {{ c.name }}
-              <span class="leaf">{{ kindLabel(c.kind) }}{{ c.isValid ? '' : ' — ' + t('calc.invalid') }}</span>
+            <span class="name">
+              <span class="mono">{{ c.name }}</span>
+              {{ ' ' }}<span class="leaf">{{ kindLabel(c.kind) }}</span>
+              {{ ' ' }}<span v-if="!c.isValid" class="invalid">{{ t('calc.invalid') }}</span>
             </span>
+            <!-- Red only once armed: at rest, deleting is one action among others. -->
             <button
-              class="danger"
+              :class="armed === `calc:${c.name}` ? 'danger' : 'ghost'"
               :disabled="busy"
               @click="confirmThen(`calc:${c.name}`, () => emit('remove', c.name))"
             >
@@ -247,33 +257,33 @@ function kindLabel(kind: string): string {
           <div class="leaf">{{ c.formula }}</div>
         </li>
       </ul>
+    </section>
 
-      <div class="row">
-        <h2 style="flex: 1; margin: 0">{{ t('calc.library') }}</h2>
-        <button class="secondary" :disabled="busy" @click="$emit('loadLibrary')">
+    <section class="section">
+      <div class="section-head">
+        <h2>{{ t('calc.library') }}</h2>
+        <button class="ghost" :disabled="busy" @click="$emit('loadLibrary')">
           {{ library.length ? t('common.reload') : t('common.load') }}
         </button>
       </div>
 
       <p v-if="!library.length" class="notice">{{ t('calc.libraryEmpty') }}</p>
-      <ul v-else class="tree" style="padding-left: 0; list-style: none">
-        <li v-for="s in library" :key="s.id">
-          <div class="row">
-            <span style="flex: 1; min-width: 0" class="wrap-text">
-              {{ s.definition.name }}
-              <span class="leaf">{{ s.cube ?? t('calc.allCubes') }}</span>
-            </span>
-            <button class="secondary" :disabled="busy" @click="load(s)">{{ t('common.load') }}</button>
-            <button
-              class="danger"
-              :disabled="busy"
-              @click="confirmThen(`lib:${s.id}`, () => emit('removeFromLibrary', s.id))"
-            >
-              {{ armed === `lib:${s.id}` ? t('calc.removeConfirm') : t('common.remove') }}
-            </button>
-          </div>
+      <ul v-else class="items">
+        <li v-for="s in library" :key="s.id" class="row">
+          <span class="name">
+            {{ s.definition.name }}
+            <span class="leaf">{{ s.cube ?? t('calc.allCubes') }}</span>
+          </span>
+          <button class="secondary" :disabled="busy" @click="load(s)">{{ t('calc.reuse') }}</button>
+          <button
+            :class="armed === `lib:${s.id}` ? 'danger' : 'ghost'"
+            :disabled="busy"
+            @click="confirmThen(`lib:${s.id}`, () => emit('removeFromLibrary', s.id))"
+          >
+            {{ armed === `lib:${s.id}` ? t('calc.removeConfirm') : t('common.remove') }}
+          </button>
         </li>
       </ul>
-    </template>
+    </section>
   </div>
 </template>

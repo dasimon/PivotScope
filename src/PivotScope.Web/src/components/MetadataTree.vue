@@ -35,17 +35,20 @@ const folders = computed(() =>
 
 <template>
   <div class="stack">
-    <div class="row">
-      <h2 style="flex: 1">{{ t('metadata.title') }}</h2>
-      <button class="secondary" :disabled="busy" @click="$emit('load')">
-        {{ busy ? t('common.loading') : meta ? t('common.reload') : t('common.load') }}
+    <p v-if="!meta" class="notice">
+      {{ t('metadata.notLoaded') }}
+      <br><button class="secondary" :disabled="busy" @click="$emit('load')">
+        {{ busy ? t('common.loading') : t('common.load') }}
       </button>
-    </div>
-
-    <p v-if="!meta" class="notice">{{ t('metadata.notLoaded') }}</p>
+    </p>
 
     <template v-else>
-      <input v-model="filter" :placeholder="t('metadata.filter')" />
+      <div class="row">
+        <input v-model="filter" :placeholder="t('metadata.filter')" :aria-label="t('metadata.filter')" />
+        <button class="ghost" :disabled="busy" @click="$emit('load')">
+          {{ busy ? t('common.loading') : t('common.reload') }}
+        </button>
+      </div>
 
       <details open>
         <summary>{{ t('metadata.measures', { count: folders.length }) }}</summary>
@@ -53,7 +56,7 @@ const folders = computed(() =>
           <li v-for="f in folders" :key="f.folder">
             <details>
               <summary>
-                {{ f.folder || t('metadata.root') }} — {{ f.measures.length }}
+                {{ f.folder || t('metadata.root') }} <span class="leaf">{{ f.measures.length }}</span>
               </summary>
               <ul class="tree">
                 <li v-for="m in f.measures" :key="m.uniqueName">

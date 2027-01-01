@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { describeDiagnostic } from '../diagnostic'
 import type { CubeMeta, FilterListResult, PivotContext } from '../types'
 
 const props = defineProps<{
@@ -79,14 +78,10 @@ defineExpose({
 </script>
 
 <template>
-  <div class="stack">
+  <section class="section">
     <h2>{{ t('filter.title') }}</h2>
 
-    <p v-if="!context?.isOlap" class="notice">
-      {{ describeDiagnostic(context, t) }}
-    </p>
-
-    <template v-else>
+    <div class="cols">
       <label>
         {{ t('filter.field') }}
         <select v-model="cubeField">
@@ -106,43 +101,43 @@ defineExpose({
           </option>
         </select>
       </label>
+    </div>
 
-      <p v-if="cubeField && levels.length === 0" class="notice">
-        {{ t('filter.loadMetaFirst') }}
-        <button class="secondary" @click="$emit('loadMeta')">{{ t('common.load') }}</button>
-      </p>
+    <p v-if="cubeField && levels.length === 0" class="notice">
+      {{ t('filter.loadMetaFirst') }}
+      <button class="secondary" @click="$emit('loadMeta')">{{ t('common.load') }}</button>
+    </p>
 
-      <label>
-        {{ t('filter.values', { count: keyCount }) }}
-        <textarea v-model="keys" rows="8" :placeholder="t('filter.placeholder')" />
-      </label>
-      <p class="muted">{{ t('filter.hint') }}</p>
+    <label>
+      {{ t('filter.values', { count: keyCount }) }}
+      <textarea v-model="keys" rows="5" :placeholder="t('filter.placeholder')" />
+    </label>
+    <p class="muted">{{ t('filter.hint') }}</p>
 
-      <div class="row">
-        <button :disabled="!canApply" @click="apply">
-          {{ busy ? t('common.applying') : t('filter.action') }}
-        </button>
-      </div>
+    <div class="row">
+      <button :disabled="!canApply" @click="apply">
+        {{ busy ? t('common.applying') : t('filter.action') }}
+      </button>
+    </div>
 
-      <div v-if="result" class="stack" aria-live="polite">
-        <p><strong>{{ t('filter.applied', { count: result.applied }) }}</strong></p>
+    <div v-if="result" class="stack" aria-live="polite">
+      <p><strong>{{ t('filter.applied', { count: result.applied }) }}</strong></p>
 
-        <p v-if="result.truncated" class="notice">{{ t('filter.truncated') }}</p>
+      <p v-if="result.truncated" class="notice warn">{{ t('filter.truncated') }}</p>
 
-        <template v-if="result.unresolved.length">
-          <p class="muted">{{ t('filter.unresolved', { count: result.unresolved.length }) }}</p>
-          <div class="chips">
-            <span v-for="k in result.unresolved" :key="k" class="chip">{{ k }}</span>
-          </div>
-        </template>
+      <template v-if="result.unresolved.length">
+        <p class="muted">{{ t('filter.unresolved', { count: result.unresolved.length }) }}</p>
+        <div class="chips">
+          <span v-for="k in result.unresolved" :key="k" class="chip error">{{ k }}</span>
+        </div>
+      </template>
 
-        <template v-if="result.ambiguous.length">
-          <p class="muted">{{ t('filter.ambiguous', { count: result.ambiguous.length }) }}</p>
-          <div class="chips">
-            <span v-for="k in result.ambiguous" :key="k" class="chip warn">{{ k }}</span>
-          </div>
-        </template>
-      </div>
-    </template>
-  </div>
+      <template v-if="result.ambiguous.length">
+        <p class="muted">{{ t('filter.ambiguous', { count: result.ambiguous.length }) }}</p>
+        <div class="chips">
+          <span v-for="k in result.ambiguous" :key="k" class="chip warn">{{ k }}</span>
+        </div>
+      </template>
+    </div>
+  </section>
 </template>

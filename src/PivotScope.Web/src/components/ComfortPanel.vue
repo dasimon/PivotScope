@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { describeDiagnostic } from '../diagnostic'
-import type { FieldVisibility, LevelVisibility, PivotContext } from '../types'
+import type { FieldVisibility, LevelVisibility } from '../types'
 
 const props = defineProps<{
-  context: PivotContext | null
   fields: FieldVisibility[]
   levels: LevelVisibility[]
   levelField: string
@@ -84,6 +82,9 @@ function request(event: Event, known: boolean): boolean {
   return wanted
 }
 
+/** Laid out and visible. Laid out but hidden stays clickable: showing it again is allowed. */
+const locked = (f: FieldVisibility) => !!f.area && f.shownInFieldList
+
 function areaLabel(area: string | null): string {
   return area === 'row' || area === 'column' || area === 'filter' || area === 'data'
     ? t(`areas.${area}`)
@@ -92,134 +93,115 @@ function areaLabel(area: string | null): string {
 </script>
 
 <template>
-  <div class="stack">
+  <section class="section">
     <h2>{{ t('comfort.title') }}</h2>
 
-    <p v-if="!context?.isOlap" class="notice">
-      {{ describeDiagnostic(context, t) }}
-    </p>
+    <label class="check">
+      <input
+        type="checkbox"
+        :checked="!autoRefresh"
+        :disabled="busy"
+        @change="$emit('setAutoRefresh', !request($event, !autoRefresh))"
+      />
+      {{ t('comfort.defer') }}
+    </label>
+    <p class="muted">{{ t('comfort.deferHint') }}</p>
+
+    <!-- Green only while changes are held back: that is when it is the next step. -->
+    <div class="row">
+      <button :class="{ secondary: autoRefresh }" :disabled="busy" @click="emit('refreshNow')">
+        {{ busy ? t('comfort.refreshing') : t('comfort.refreshNow') }}
+      </button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>{{ t('comfort.levels') }}</h2>
+    <p class="muted">{{ t('comfort.levelsHint') }}</p>
+
+    <p v-if="!laidOutFields.length" class="notice">{{ t('comfort.noHierarchy') }}</p>
+
+    <label v-else>
+      {{ t('comfort.hierarchy') }}
+      <select
+        :value="levelField"
+        :disabled="busy"
+        @change="emit('pickLevelField', ($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">{{ t('common.choose') }}</option>
+        <option v-for="f in laidOutFields" :key="f.name" :value="f.name">
+          {{ f.caption }} ({{ areaLabel(f.area) }})
+        </option>
+      </select>
+    </label>
+
+    <template v-if="laidOutFields.length && levels.length">
+      <ul class="checks">
+        <li v-for="l in levels" :key="l.name">
+          <label class="check">
+            <input
+              type="checkbox"
+              :checked="draft.has(l.name)"
+              :disabled="busy"
+              @change="toggleLevel(l.name, ($event.target as HTMLInputElement).checked)"
+            />
+            {{ l.caption }}
+          </label>
+        </li>
+      </ul>
+
+      <div class="row wrap">
+        <button :disabled="busy || !dirty || draft.size === 0" @click="applyLevels">
+          {{ busy ? t('common.applying') : t('comfort.applyLevels') }}
+        </button>
+        <span v-if="draft.size === 0" class="muted">{{ t('comfort.keepOneLevel') }}</span>
+        <span v-else-if="dirty" class="muted">{{ t('comfort.pendingChanges') }}</span>
+      </div>
+    </template>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>{{ t('comfort.fieldList') }}</h2>
+      <button class="ghost" :disabled="busy" @click="$emit('load')">
+        {{ busy ? t('common.loading') : fields.length ? t('common.reload') : t('common.load') }}
+      </button>
+    </div>
+
+    <p v-if="!fields.length" class="notice">{{ t('comfort.fieldListEmpty') }}</p>
 
     <template v-else>
-      <label class="row" style="gap: 6px">
-        <input
-          type="checkbox"
-          style="width: auto"
-          :checked="!autoRefresh"
-          :disabled="busy"
-          @change="$emit('setAutoRefresh', !request($event, !autoRefresh))"
-        />
-        {{ t('comfort.defer') }}
-      </label>
-      <p class="muted">
-        {{ t('comfort.deferHint') }}
-      </p>
+      <input v-model="filter" :placeholder="t('comfort.filterFields')" :aria-label="t('comfort.filterFields')" />
 
       <div class="row">
-        <button :disabled="busy" @click="emit('refreshNow')">
-          {{ busy ? t('comfort.refreshing') : t('comfort.refreshNow') }}
+        <span class="muted" style="flex: 1">
+          {{ t('comfort.hiddenCount', { hidden: hiddenCount, total: fields.length }) }}
+        </span>
+        <button v-if="hiddenCount > 0" class="ghost" :disabled="busy" @click="$emit('showAll')">
+          {{ t('comfort.showAll') }}
         </button>
       </div>
 
-      <h2>{{ t('comfort.levels') }}</h2>
-      <p class="muted">
-        {{ t('comfort.levelsHint') }}
-      </p>
+      <!-- A field laid out on the table cannot leave the list (the host refuses):
+           its box is locked rather than answering with an error. -->
+      <ul class="checks">
+        <li v-for="f in shown" :key="f.name">
+          <label class="check" :title="locked(f) ? t('comfort.laidOutHint') : undefined">
+            <input
+              type="checkbox"
+              :checked="f.shownInFieldList"
+              :disabled="busy || locked(f)"
+              @change="$emit('toggleField', {
+                cubeField: f.name,
+                visible: request($event, f.shownInFieldList),
+              })"
+            />
+            <span class="wrap-text">{{ f.caption }} <span v-if="f.area" class="leaf">{{ areaLabel(f.area) }}</span></span>
+          </label>
+        </li>
+      </ul>
 
-      <label>
-        {{ t('comfort.hierarchy') }}
-        <select
-          :value="levelField"
-          :disabled="busy || !laidOutFields.length"
-          @change="emit('pickLevelField', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">{{ t('common.choose') }}</option>
-          <option v-for="f in laidOutFields" :key="f.name" :value="f.name">
-            {{ f.caption }} ({{ areaLabel(f.area) }})
-          </option>
-        </select>
-      </label>
-
-      <p v-if="!laidOutFields.length" class="notice">
-        {{ t('comfort.noHierarchy') }}
-      </p>
-
-      <template v-else-if="levels.length">
-        <ul class="tree" style="padding-left: 0; list-style: none">
-          <li v-for="l in levels" :key="l.name">
-            <label class="row" style="gap: 6px">
-              <input
-                type="checkbox"
-                style="width: auto"
-                :checked="draft.has(l.name)"
-                :disabled="busy"
-                @change="toggleLevel(l.name, ($event.target as HTMLInputElement).checked)"
-              />
-              <span :class="{ muted: !draft.has(l.name) }">{{ l.caption }}</span>
-            </label>
-          </li>
-        </ul>
-
-        <div class="row">
-          <button :disabled="busy || !dirty || draft.size === 0" @click="applyLevels">
-            {{ busy ? t('common.applying') : t('comfort.applyLevels') }}
-          </button>
-          <span v-if="draft.size === 0" class="muted">
-            {{ t('comfort.keepOneLevel') }}
-          </span>
-          <span v-else-if="dirty" class="muted">{{ t('comfort.pendingChanges') }}</span>
-        </div>
-      </template>
-
-      <div class="row">
-        <h2 style="flex: 1; margin: 0">{{ t('comfort.fieldList') }}</h2>
-        <button class="secondary" :disabled="busy" @click="$emit('load')">
-          {{ busy ? t('common.loading') : fields.length ? t('common.reload') : t('common.load') }}
-        </button>
-      </div>
-
-      <p v-if="!fields.length" class="notice">
-        {{ t('comfort.fieldListEmpty') }}
-      </p>
-
-      <template v-else>
-        <input v-model="filter" :placeholder="t('comfort.filterFields')" />
-
-        <div class="row">
-          <span class="muted" style="flex: 1">
-            {{ t('comfort.hiddenCount', { hidden: hiddenCount, total: fields.length }) }}
-          </span>
-          <button
-            class="secondary"
-            :disabled="busy || hiddenCount === 0"
-            @click="$emit('showAll')"
-          >
-            {{ t('comfort.showAll') }}
-          </button>
-        </div>
-
-        <ul class="tree" style="padding-left: 0; list-style: none">
-          <li v-for="f in shown" :key="f.name">
-            <label class="row" style="gap: 6px">
-              <input
-                type="checkbox"
-                style="width: auto"
-                :checked="f.shownInFieldList"
-                :disabled="busy"
-                @change="$emit('toggleField', {
-                  cubeField: f.name,
-                  visible: request($event, f.shownInFieldList),
-                })"
-              />
-              <span :class="{ muted: !f.shownInFieldList }">{{ f.caption }}</span>
-              <span v-if="f.area" class="leaf">{{ areaLabel(f.area) }}</span>
-            </label>
-          </li>
-        </ul>
-
-        <p class="muted">
-          {{ t('comfort.laidOutHint') }}
-        </p>
-      </template>
+      <p class="muted">{{ t('comfort.laidOutHint') }}</p>
     </template>
-  </div>
+  </section>
 </template>
