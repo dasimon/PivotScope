@@ -5,6 +5,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.1] — 2027-01-01
+
 ### Security
 
 - **DOMPurify 3.5.3 now really ships in the pane.** Monaco bundles its own copy, 3.4.8, which the
