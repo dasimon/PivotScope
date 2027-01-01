@@ -7,8 +7,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
-- **DOMPurify 3.5.3** (pulled in by Monaco, forced through `overrides`): fixes GHSA-qm7q-q8h9-jg8q
-  and GHSA-hrxw-jjj6-2g2j. The pane does not use the affected option, `SAFE_FOR_TEMPLATES`.
+- **DOMPurify 3.5.3 now really ships in the pane.** Monaco bundles its own copy, 3.4.8, which the
+  npm `overrides` never replaced: 0.10.0 contains 3.4.8, whatever the notes of the earlier versions
+  say. The build now uses the npm package instead and fails if another copy gets in.
 - **vue-i18n 11.4.26**: fixes GHSA-786j-gfwp-vhm5, GHSA-9qc3-h48f-7h96 and GHSA-7356-3q55-jvxm. The
   pane does not use the affected options, `escapeParameter` and `sanitizeTranslatedHtml`.
 - vite 6.4.6 in the build chain: fixes GHSA-p4f5-76q4-ffq7, which is about a development server
@@ -115,7 +116,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **DOMPurify 3.4.16** (pulled in by Monaco, forced through `overrides`):
   fixes GHSA-55q2-fjhq-7xh7, an XSS through `IN_PLACE` hook removal. 0.6.0
-  shipped 3.4.12.
+  shipped 3.4.12. *(Correction, 2027-01-01: this override never reached the pane, which kept
+  Monaco's own copy, 3.4.8, from 0.3.0 to 0.10.0.)*
 - nanoid updated in the build chain (vite → postcss); it was not part of the
   shipped add-in.
 

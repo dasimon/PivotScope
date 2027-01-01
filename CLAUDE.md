@@ -197,7 +197,11 @@ code reuse**: PivotScope is MIT-licensed.
 - **`monaco-editor` 0.56 pulls in a vulnerable `dompurify`.** `npm audit fix
   --force` offers to downgrade Monaco to 0.53, which would break the exports
   map used by `monaco-core`: force the transitive dependency through
-  `overrides` instead.
+  `overrides` instead. **The override alone does not reach the pane**: Monaco
+  imports its own copy (`esm/vs/base/browser/dompurify`, 3.4.8), which
+  `npm audit` does not see. The `single-dompurify` plugin of `vite.config.ts`
+  sends that import to the npm package and fails the build on any other copy
+  (found 2027-01-01: releases 0.3.0 to 0.10.0 all carry 3.4.8).
 - `monaco-core.ts` is the import list of the slimmed-down Monaco, taken from
   CubeScope: **resynchronize it on every monaco version bump**.
 
