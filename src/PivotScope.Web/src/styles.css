@@ -74,16 +74,66 @@ h2 {
   gap: 8px;
   font-size: 12.5px;
   font-weight: 560;
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--scope-text);
 }
-h2::before {
+h2::before,
+.section > details > summary::before {
   content: '';
   flex: none;
   width: 3px;
   height: 12px;
   border-radius: 2px;
   background: var(--scope-face-left);
+}
+/* A title and the quiet action that belongs to it. */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.section-head h2 {
+  flex: 1;
+  min-width: 0;
+}
+/* One task per section, ruled off from the next: a tab holds several unrelated ones. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.section + .section {
+  border-top: 1px solid var(--scope-line);
+  padding-top: 14px;
+}
+/* A section folded as a whole: its summary is its title. */
+.section > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-weight: 560;
+  font-size: 12.5px;
+  list-style: none;
+}
+.section > details > summary::after,
+.dep-toggle::after {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px;
+  border-right: 1.5px solid var(--scope-text-2);
+  border-bottom: 1.5px solid var(--scope-text-2);
+  transform: rotate(-45deg);
+}
+.section > details[open] > summary::after,
+details[open] > .dep-toggle::after {
+  transform: rotate(45deg);
+}
+.section > details[open] > summary {
+  margin-bottom: 10px;
 }
 
 /* Unique names, keys, addresses: same family, monospaced axis. */
@@ -149,12 +199,13 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--scope-face-right);
+  /* The top face: the right one only reaches 3.4:1 on this background. */
+  outline: 2px solid var(--scope-face-top);
   outline-offset: 1px;
 }
 
 /* A plain <label> wraps its control: shown as a stacked field. Inline checkbox rows
-   (`label.row`) keep their direction. */
+   (`label.check`) keep their direction. */
 label {
   display: flex;
   flex-direction: column;
@@ -167,6 +218,31 @@ label > input,
 label > textarea {
   color: var(--scope-text);
   font-size: 12.5px;
+}
+/* A checkbox and its words. Ticked reads brighter than unticked. */
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+label.check:has(input:checked) {
+  color: var(--scope-text);
+}
+label.check:has(input:disabled) {
+  cursor: default;
+}
+label.check > input {
+  flex: none;
+}
+/* Short controls share a line when the pane is wide enough, stack when it is not. */
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+  align-items: end;
 }
 /* Visual equivalent of a <label>, without its focus-capturing behaviour:
    essential around the Monaco editor. */
@@ -200,7 +276,8 @@ textarea:hover {
 }
 input::placeholder,
 textarea::placeholder {
-  color: var(--scope-text-3);
+  /* It carries the accepted formats: it has to be readable (4.5:1), not just visible. */
+  color: color-mix(in srgb, var(--scope-text-2) 75%, var(--scope-bg-2));
 }
 input[type='checkbox'] {
   width: 14px;
@@ -273,8 +350,8 @@ pre {
   padding: 0 4px;
 }
 
-/* Tabs: underlined by the cube's top face. Wraps rather than overflows: five labels
-   exceed a 300 px pane in French. */
+/* Tabs: underlined by the cube's top face. Tightened on a narrow pane so that the five
+   French labels hold on one line at 300 px; wraps rather than overflows otherwise. */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -311,6 +388,18 @@ pre {
   border-radius: 2px 2px 0 0;
   background: var(--scope-face-top);
 }
+@media (max-width: 380px) {
+  .tabs {
+    gap: 0;
+  }
+  .tabs button {
+    padding: 0 6px;
+  }
+  .tabs button.active::after {
+    left: 6px;
+    right: 6px;
+  }
+}
 
 .body {
   flex: 1;
@@ -323,16 +412,19 @@ pre {
   gap: 10px;
 }
 .body > .stack {
-  gap: 18px;
-}
-.body > .stack > .stack {
-  gap: 10px;
+  gap: 14px;
 }
 .row {
   display: flex;
   flex-direction: row;
   gap: 8px;
   align-items: center;
+}
+/* A field next to a button takes what is left, not the whole line. */
+.row > input:not([type='checkbox']) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }
 .row.wrap {
   flex-wrap: wrap;
@@ -381,9 +473,43 @@ details > summary {
 /* Unique names, formulas and addresses have no spaces to break on: without
    this, a narrow pane scrolls sideways. */
 .leaf {
-  color: var(--scope-text-3);
+  color: var(--scope-text-2);
   font-size: 11.5px;
   overflow-wrap: anywhere;
+}
+
+/* Things you can act on, one under the other: name, what it is, its quiet actions. */
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.items > li {
+  padding: 6px 0;
+}
+.items > li + li {
+  border-top: 1px solid var(--scope-line);
+}
+.items .row {
+  gap: 4px;
+}
+.items .name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invalid {
+  color: var(--scope-danger);
+  font-size: 11.5px;
+}
+/* Many short entries: as many columns as the pane can hold. */
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 0 12px;
 }
 
 .chips {
@@ -394,10 +520,14 @@ details > summary {
 .chip {
   padding: 1px 7px;
   border-radius: 10px;
-  background: var(--scope-danger-dim);
-  color: var(--scope-danger);
+  background: var(--scope-bg-2);
+  color: var(--scope-text-2);
   font-size: 11.5px;
   overflow-wrap: anywhere;
+}
+.chip.error {
+  background: var(--scope-danger-dim);
+  color: var(--scope-danger);
 }
 .chip.warn {
   background: var(--scope-prod-dim);

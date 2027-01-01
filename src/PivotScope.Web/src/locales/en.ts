@@ -103,10 +103,13 @@ const en: typeof fr = {
     fields: 'Fields',
     fieldsCount: '{n} fields',
     readingContext: 'Reading context…',
+    noTarget: 'No cube under the cursor',
   },
 
   mdx: {
     title: 'Generated MDX',
+    more: 'Show all',
+    less: 'Show less',
     empty: 'Nothing to show: drop at least one measure into the PivotTable.',
   },
 
@@ -130,8 +133,8 @@ const en: typeof fr = {
     values: 'Values to keep ({count})',
     placeholder: 'One value per line — key (PRD014) or caption (Aurore)',
     hint:
-      'Keys and captions are both accepted. The key is tried first; failing that, ' +
-      'the caption is looked up among the members of the chosen level.',
+      'Each value is looked up as a key, then as a caption among the members of the ' +
+      'chosen level.',
     action: 'Apply filter',
     applied: '{count} member(s) applied.',
     unresolved:
@@ -154,7 +157,7 @@ const en: typeof fr = {
     template: 'Template',
     cancelled: 'Query stopped.',
     written: '{rows} row(s) × {columns} column(s) written in {ms} ms.',
-    target: 'Server: {server} — catalog: {catalog}',
+    target: 'on {server} › {catalog}',
     noConnection:
       'Place the cursor once inside an OLAP PivotTable: PivotScope reads the server ' +
       'and catalog there, then you can pick any destination cell.',
@@ -186,8 +189,8 @@ const en: typeof fr = {
     numberFormatNumber: 'Number',
     numberFormatPercent: 'Percentage',
     numberFormatHint:
-      'Excel exposes no interface for formatting a calculated member — only a ' +
-      'macro can, and only with these three formats.',
+      'Excel only accepts these three formats for a calculated member, and offers them ' +
+      'on none of its own screens.',
     expression: 'MDX expression',
     solveOrder: 'Solve order',
     addToPivot: 'Add to the table once created',
@@ -207,6 +210,7 @@ const en: typeof fr = {
       'The library is empty. Save a calculation to find it again in another ' +
       'workbook.',
     allCubes: 'all cubes',
+    reuse: 'Reuse',
   },
 
   provenance: {
@@ -216,11 +220,10 @@ const en: typeof fr = {
       'Place the cursor on a value cell of the table, then run the analysis. ' +
       'Excel will give its full coordinates — report filters included — and ' +
       'PivotScope will trace back to the expression that produces it.',
-    coordinates: 'Full cell coordinates',
-    measure: 'Measure',
-    context: 'Context',
+    coordinates: 'Coordinates as MDX (tuple)',
+    context: 'Cell coordinates',
     expression: 'Expression',
-    atLine: "— line {line} of the cube's script",
+    expressionAtLine: "Expression, line {line} of the cube's script",
     explainWithAi: 'Explain with AI',
     uses: 'What this calculation uses',
     usedBy: 'Used by {count} other calculation(s)',
@@ -236,12 +239,13 @@ const en: typeof fr = {
       'The assistant is not configured. Set the {var} environment ' +
       'variable, then restart Excel. PivotScope never stores the key.',
     keyReadFrom: 'Key read from',
-    keyChange: 'Change',
+    keyShort: 'Key:',
     keyLabel: 'Environment variable holding the Anthropic key',
     keyHelp: 'Only the name is stored; the key stays in the environment. Empty: ANTHROPIC_API_KEY.',
     keySave: 'Save',
     keySaved: 'PivotScope now reads {var}.',
-    source: 'MDX to analyse — the table context is attached automatically',
+    source: 'MDX to analyse',
+    contextJoined: 'The PivotTable context is attached automatically.',
     useTableQuery: "Use the table's query",
     running: 'Analysing…',
     explain: 'Explain',
@@ -261,15 +265,13 @@ const en: typeof fr = {
     title: 'Building the table',
     defer: 'Defer layout update',
     deferHint:
-      'Turn this on to drop several fields without waiting for the server each ' +
-      'time, then apply everything at once. The state stays visible in the ribbon, ' +
-      'so you cannot forget it and conclude the table is wrong.',
+      'Drop several fields without waiting for the server each time, then apply ' +
+      'everything at once. The ribbon reminds you that the layout is deferred.',
     refreshNow: 'Apply and refresh',
     refreshing: 'Refreshing…',
     levels: 'Displayed levels',
     levelsHint:
-      'A hierarchy with four or five levels imposes all of them. Tick the ones you ' +
-      'want to see: Excel offers this choice nowhere.',
+      'A hierarchy imposes all its levels. Tick the ones you want to see.',
     hierarchy: 'Hierarchy on the table',
     noHierarchy:
       'No hierarchy on rows or columns. Load the fields, or drop one onto the table.',

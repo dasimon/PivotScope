@@ -103,10 +103,13 @@ export default {
     fields: 'Champs',
     fieldsCount: '{n} champs',
     readingContext: 'Lecture du contexte…',
+    noTarget: 'Aucun cube sous le curseur',
   },
 
   mdx: {
     title: 'MDX généré',
+    more: 'Tout afficher',
+    less: 'Réduire',
     empty:
       'Aucune requête à afficher : déposez au moins une mesure dans le tableau ' +
       'croisé dynamique.',
@@ -133,8 +136,8 @@ export default {
     values: 'Valeurs à conserver ({count})',
     placeholder: 'Une valeur par ligne — clé (PRD014) ou libellé (Aurore)',
     hint:
-      'Clés et libellés sont acceptés. La clé est essayée d’abord ; à défaut, le ' +
-      'libellé est recherché parmi les membres du niveau choisi.',
+      'Chaque valeur est cherchée comme clé, puis comme libellé parmi les membres du ' +
+      'niveau choisi.',
     action: 'Appliquer le filtre',
     applied: '{count} membre(s) appliqué(s).',
     unresolved:
@@ -157,7 +160,7 @@ export default {
     template: 'Modèle',
     cancelled: 'Requête arrêtée.',
     written: '{rows} ligne(s) × {columns} colonne(s) écrites en {ms} ms.',
-    target: 'Serveur : {server} — catalogue : {catalog}',
+    target: 'sur {server} › {catalog}',
     noConnection:
       'Placez une fois le curseur dans un tableau croisé dynamique OLAP : PivotScope ' +
       'y découvre le serveur et le catalogue, puis vous pouvez choisir librement la ' +
@@ -190,8 +193,8 @@ export default {
     numberFormatNumber: 'Nombre',
     numberFormatPercent: 'Pourcentage',
     numberFormatHint:
-      'Excel ne propose aucune interface pour formater un membre calculé — seule ' +
-      'une macro peut le faire, et seulement parmi ces trois formats.',
+      'Excel n’accepte que ces trois formats pour un membre calculé, et ne les propose ' +
+      'dans aucun de ses écrans.',
     expression: 'Expression MDX',
     solveOrder: 'Ordre de résolution',
     addToPivot: 'Ajouter au tableau après création',
@@ -211,6 +214,7 @@ export default {
       'La bibliothèque est vide. Enregistrez un calcul pour le retrouver dans un ' +
       'autre classeur.',
     allCubes: 'tous cubes',
+    reuse: 'Reprendre',
   },
 
   provenance: {
@@ -220,11 +224,10 @@ export default {
       'Placez le curseur sur une cellule de valeur du tableau, puis lancez ' +
       'l’analyse. Excel donnera ses coordonnées complètes — filtres de rapport ' +
       'compris — et PivotScope remontera jusqu’à l’expression qui la produit.',
-    coordinates: 'Coordonnées complètes de la cellule',
-    measure: 'Mesure',
-    context: 'Contexte',
+    coordinates: 'Coordonnées en MDX (tuple)',
+    context: 'Coordonnées de la cellule',
     expression: 'Expression',
-    atLine: '— ligne {line} du script du cube',
+    expressionAtLine: 'Expression, ligne {line} du script du cube',
     explainWithAi: 'Expliquer avec l’IA',
     uses: 'Ce que ce calcul utilise',
     usedBy: 'Utilisé par {count} autre(s) calcul(s)',
@@ -240,12 +243,13 @@ export default {
       'L’assistant n’est pas configuré. Définissez la variable d’environnement ' +
       '{var}, puis relancez Excel. La clé n’est jamais enregistrée par PivotScope.',
     keyReadFrom: 'Clé lue dans',
-    keyChange: 'Changer',
+    keyShort: 'Clé :',
     keyLabel: 'Variable d’environnement de la clé Anthropic',
     keyHelp: 'Seul le nom est enregistré, la clé reste dans l’environnement. Vide : ANTHROPIC_API_KEY.',
     keySave: 'Enregistrer',
     keySaved: 'PivotScope lit maintenant {var}.',
-    source: 'MDX à analyser — le contexte du tableau est joint automatiquement',
+    source: 'MDX à analyser',
+    contextJoined: 'Le contexte du tableau croisé dynamique est joint automatiquement.',
     useTableQuery: 'Reprendre la requête du tableau',
     running: 'Analyse en cours…',
     explain: 'Expliquer',
@@ -265,15 +269,13 @@ export default {
     title: 'Construction du tableau',
     defer: 'Différer la mise en page',
     deferHint:
-      'Activez-le pour déposer plusieurs champs sans attendre le serveur à chaque ' +
-      'geste, puis appliquez tout d’un coup. L’état reste visible dans le ruban : ' +
-      'on ne peut pas l’oublier et croire ensuite que le tableau est faux.',
+      'Déposez plusieurs champs sans attendre le serveur à chaque geste, puis ' +
+      'appliquez tout d’un coup. Le ruban rappelle que la mise en page est différée.',
     refreshNow: 'Appliquer et actualiser',
     refreshing: 'Actualisation…',
     levels: 'Niveaux affichés',
     levelsHint:
-      'Une hiérarchie à quatre ou cinq niveaux les impose tous. Cochez ceux que ' +
-      'vous voulez voir : Excel n’offre nulle part ce choix.',
+      'Une hiérarchie impose tous ses niveaux. Cochez ceux que vous voulez voir.',
     hierarchy: 'Hiérarchie posée sur le tableau',
     noHierarchy:
       'Aucune hiérarchie en ligne ou en colonne. Chargez les champs, ou posez-en ' +

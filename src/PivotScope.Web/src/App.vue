@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { call, isHosted, onEvent } from './bridge'
 import { currentLocale } from './i18n'
+import { describeDiagnostic } from './diagnostic'
 import { setCubeMeta } from './mdx-completion'
 import { startUpdateChecks } from './update'
 import type {
@@ -191,18 +192,25 @@ function currentCube(): string | null {
   return context.value?.cube ?? lastOlap.value?.cube ?? null
 }
 
+/**
+ * Last PivotTable seen, kept while the cursor is outside any table: going from
+ * A to B usually crosses an empty cell, and comparing with the context just
+ * before would then miss the change.
+ */
+let lastPivotKey: string | null = null
+
 async function loadContext() {
   const next = await guard(busyContext, () => call<PivotContext>('pivot.context'))
   if (!next) return
 
-  const previousKey = context.value?.pivotKey ?? null
   context.value = next
   if (next.isOlap && next.server) lastOlap.value = next
 
   // Leaving the table keeps what was read (coming back must not reload
   // everything); arriving in ANOTHER table drops it.
-  const switched = next.pivotKey !== null && previousKey !== null && next.pivotKey !== previousKey
-  if (switched) resetPivotState()
+  const arrived = next.pivotKey !== null && next.pivotKey !== lastPivotKey
+  if (arrived && lastPivotKey !== null) resetPivotState()
+  if (arrived) lastPivotKey = next.pivotKey
 
   // Another cube: the cached metadata is no longer worth anything. Outside
   // any table the cube is unknown, and the metadata stays: completion must
@@ -214,7 +222,9 @@ async function loadContext() {
   }
 
   void ensureMeta()
-  if (switched) void loadTab(tab.value)
+  // The first table counts as an arrival: the tab on display opened before any
+  // context was known, and had nothing to load then.
+  if (arrived) void loadTab(tab.value)
 }
 
 async function loadMeta() {
@@ -433,6 +443,21 @@ function onPivotChanged(payload: Record<string, unknown>) {
   }, 250)
 }
 
+/**
+ * Arrows move the focus between tabs, Enter opens: opening as the focus passes
+ * would query the server for every tab crossed.
+ */
+function moveTabFocus(event: KeyboardEvent) {
+  const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll('button')]
+  const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
+  const target = {
+    ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1,
+  }[event.key]
+  if (at < 0 || target === undefined) return
+  event.preventDefault()
+  buttons[(target + buttons.length) % buttons.length]?.focus()
+}
+
 function showTab(target: unknown) {
   if (typeof target === 'string' && TABS.includes(target as Tab)) tab.value = target as Tab
 }
@@ -485,11 +510,14 @@ onBeforeUnmount(() => {
        a whole tab for three lines you want to see all the time. -->
   <PivotHeader :context="context" :busy="busyContext" @refresh="loadContext" />
 
-  <nav class="tabs" role="tablist">
+  <nav class="tabs" role="tablist" @keydown="moveTabFocus">
     <button
       v-for="item in tabItems"
+      :id="`tab-${item.id}`"
       :key="item.id"
       role="tab"
+      :tabindex="tab === item.id ? 0 : -1"
+      :aria-controls="`panel-${item.id}`"
       :aria-selected="tab === item.id"
       :class="{ active: tab === item.id }"
       @click="tab = item.id"
@@ -501,7 +529,12 @@ onBeforeUnmount(() => {
   <main class="body">
     <!-- Everything that acts on the table itself, in the order you use it:
          see the query, filter, choose the levels, tune how it is built. -->
-    <div v-show="tab === 'tableau'" class="stack">
+    <div v-show="tab === 'tableau'" id="panel-tableau" role="tabpanel" aria-labelledby="tab-tableau">
+      <!-- Said once for the three sections. They are hidden, not removed: the
+           pasted list must survive the cursor leaving the table. -->
+      <p v-if="context && !context.isOlap" class="notice">{{ describeDiagnostic(context, t) }}</p>
+
+      <div v-show="context?.isOlap" class="stack">
       <MdxView :mdx="context?.mdx ?? null" />
 
       <FilterList
@@ -514,7 +547,6 @@ onBeforeUnmount(() => {
       />
 
       <ComfortPanel
-        :context="context"
         :fields="fields"
         :levels="levels"
         :level-field="levelField"
@@ -528,11 +560,12 @@ onBeforeUnmount(() => {
         @show-all="showAllFields"
         @set-auto-refresh="setAutoRefresh"
       />
+      </div>
     </div>
 
     <!-- The metadata explorer lives here, collapsed: you need it while writing
          MDX, not two tabs further along. -->
-    <div v-show="tab === 'requete'" class="stack">
+    <div v-show="tab === 'requete'" id="panel-requete" role="tabpanel" aria-labelledby="tab-requete" class="stack">
       <QueryPanel
         ref="queryPanel"
         :context="context"
@@ -543,13 +576,15 @@ onBeforeUnmount(() => {
         @cancel="cancel('query.cancel')"
       />
 
-      <details>
-        <summary>{{ t('metadata.title') }}</summary>
-        <MetadataTree :meta="meta" :busy="busyMeta" @load="loadMeta" />
-      </details>
+      <section class="section">
+        <details>
+          <summary>{{ t('metadata.title') }}</summary>
+          <MetadataTree :meta="meta" :busy="busyMeta" @load="loadMeta" />
+        </details>
+      </section>
     </div>
 
-    <div v-show="tab === 'calculs'">
+    <div v-show="tab === 'calculs'" id="panel-calculs" role="tabpanel" aria-labelledby="tab-calculs">
       <CalcPanel
         :context="context"
         :meta="meta"
@@ -565,7 +600,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <div v-show="tab === 'provenance'">
+    <div v-show="tab === 'provenance'" id="panel-provenance" role="tabpanel" aria-labelledby="tab-provenance">
       <ProvenancePanel
         :context="context"
         :provenance="provenance"
@@ -575,7 +610,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <div v-show="tab === 'ia'">
+    <div v-show="tab === 'ia'" id="panel-ia" role="tabpanel" aria-labelledby="tab-ia">
       <AiPanel
         :context="context"
         :configured="aiConfigured"

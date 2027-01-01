@@ -21,15 +21,19 @@ function initialLocale(): Locale {
   return navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'fr'
 }
 
+const initial = initialLocale()
+document.documentElement.lang = initial
+
 export const i18n = createI18n({
   legacy: false,
-  locale: initialLocale(),
+  locale: initial,
   fallbackLocale: 'fr',
   messages: { fr, en },
 })
 
 export function setLocale(locale: Locale): void {
   i18n.global.locale.value = locale
+  document.documentElement.lang = locale
   try { localStorage.setItem(STORAGE_KEY, locale) } catch { /* no storage */ }
 }
 

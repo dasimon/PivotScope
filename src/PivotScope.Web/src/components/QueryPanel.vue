@@ -64,41 +64,46 @@ defineExpose({
 </script>
 
 <template>
-  <div class="stack">
-    <h2>{{ t('query.title') }}</h2>
+  <section class="section">
+    <div class="section-head">
+      <h2>{{ t('query.title') }}</h2>
+      <!-- Only on an empty editor: it replaces the text, and Ctrl+Z would not bring it back. -->
+      <button v-if="connection" class="ghost" :disabled="busy || mdx.trim() !== ''" @click="template">
+        {{ t('query.template') }}
+      </button>
+    </div>
 
     <p v-if="!connection" class="notice">
       {{ t('query.noConnection') }}
     </p>
 
     <template v-else>
-      <!-- The server is shown on purpose: dev and prod can carry the same
-           catalog name, and a query must never leave for the wrong one unseen. -->
-      <p class="muted leaf">
-        {{ t('query.target', { server: connection.server, catalog: connection.catalog }) }}
-      </p>
-
       <MdxEditor v-model="mdx" height="240px" @run="run" />
 
       <div class="row wrap">
-        <label class="row" style="gap: 4px">
-          <input type="checkbox" v-model="newSheet" style="width: auto" />
+        <label class="check">
+          <input v-model="newSheet" type="checkbox" />
           {{ t('query.newSheet') }}
         </label>
-        <label class="row" style="gap: 4px">
-          <input type="checkbox" v-model="includeHeaders" style="width: auto" />
+        <label class="check">
+          <input v-model="includeHeaders" type="checkbox" />
           {{ t('query.headers') }}
         </label>
       </div>
 
-      <div class="row">
+      <div class="row wrap">
         <button :disabled="busy || pending || !mdx.trim()" @click="run">
           {{ busy ? t('query.running') : t('query.run') }}
         </button>
         <!-- Stop calls AdomdCommand.Cancel(): the server really stops
              computing, we do not just give up waiting. -->
         <button v-if="busy" class="danger" @click="$emit('cancel')">{{ t('common.stop') }}</button>
-        <button v-else class="secondary" @click="template">{{ t('query.template') }}</button>
+        <!-- The server is shown on purpose, next to the button that sends: dev and
+             prod can carry the same catalog name, and a query must never leave for
+             the wrong one unseen. -->
+        <span class="leaf">
+          {{ t('query.target', { server: connection.server, catalog: connection.catalog }) }}
+        </span>
       </div>
 
       <p v-if="!newSheet" class="muted">{{ t('query.activeCellHint') }}</p>
@@ -108,8 +113,8 @@ defineExpose({
 
         <!-- The destination holds data: the result waits, nothing is written
              until the user chooses. A COM write cannot be undone. -->
-        <div v-else-if="pending" class="notice stack">
-          <p style="margin: 0">{{ t('query.overwrite', { address: result.address }) }}</p>
+        <div v-else-if="pending" class="notice warn stack">
+          <p>{{ t('query.overwrite', { address: result.address }) }}</p>
           <div class="row wrap">
             <button class="danger" :disabled="busy" @click="emit('confirmWrite', 'overwrite')">
               {{ t('query.overwriteConfirm') }}
@@ -137,5 +142,5 @@ defineExpose({
         </template>
       </div>
     </template>
-  </div>
+  </section>
 </template>

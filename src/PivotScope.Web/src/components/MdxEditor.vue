@@ -36,6 +36,9 @@ onMounted(() => {
     fontSize: 12,
     fontFamily: 'Consolas, "Cascadia Mono", monospace',
     lineNumbers: 'on',
+    // Three digits are plenty here, and the default gutter eats a narrow pane.
+    lineNumbersMinChars: 3,
+    lineDecorationsWidth: 6,
     wordWrap: 'on',
     tabSize: 2,
   })
@@ -47,8 +50,15 @@ onMounted(() => {
 
   // F5 and Ctrl+Enter: the two shortcuts an SSAS developer has in muscle
   // memory, one from SSMS, the other from everywhere else.
-  editor.addCommand(monaco.KeyCode.F5, () => emit('run'))
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => emit('run'))
+  // addAction, never addCommand: the latter registers on the ONE keybinding
+  // service shared by every editor, without condition. The pane mounts several,
+  // the last one won, and F5 in the query editor ran nothing.
+  editor.addAction({
+    id: 'pivotscope.run',
+    label: 'Run',
+    keybindings: [monaco.KeyCode.F5, monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+    run: () => emit('run'),
+  })
 })
 
 watch(
@@ -74,5 +84,8 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow: hidden;
+}
+.mdx-editor:focus-within {
+  border-color: var(--scope-face-right);
 }
 </style>

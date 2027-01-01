@@ -60,7 +60,7 @@ Record the tested version and the date at the bottom of the page.
       explaining that only SSAS Multidimensional is supported
 - [ ] Cursor in an OLAP PivotTable → correct server, catalog, cube and number
       of fields
-- [ ] "Actualiser" after dropping a field reflects the change
+- [ ] The refresh icon ("Actualiser") after dropping a field reflects the change
 
 ## Generated MDX
 
@@ -104,7 +104,7 @@ Record the tested version and the date at the bottom of the page.
       insertion does not duplicate the prefix
 - [ ] Completion after `[Dim].` offers the hierarchies of that dimension
 - [ ] Completion after `[Dim].[Hier].` offers the members
-- [ ] **F5** and **Ctrl+Enter** run the query
+- [ ] **F5** and **Ctrl+Enter** run the query, also after opening the other tabs
 - [ ] Result in a new sheet: range written, address and duration displayed
 - [ ] Result at the active cell, **cursor outside the PivotTable**: works (the
       connection is remembered, it does not require a PivotTable under the cursor)
@@ -168,7 +168,7 @@ Record the tested version and the date at the bottom of the page.
 - [ ] The key setting is open while no key is found; `MA-CLE` is refused with
       its message; `CLAUDE_ESSAIS_API_KEY` (set in the environment) is saved,
       the assistant becomes available without restarting Excel, and
-      **Change** shows the name again after Excel restarts
+      the **Key** button shows the name again after Excel restarts
 - [ ] A blank name goes back to `ANTHROPIC_API_KEY`
 - [ ] With the key → the four actions respond
 - [ ] The answer takes the **table context** into account (it mentions the

@@ -5,6 +5,30 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Interface pass.** Sections are ruled off from one another, each has a single filled button,
+  and red is kept for errors and armed confirmations. The target holds on one line
+  (server › catalog › cube) and "Refresh" is an icon.
+- *This figure* reads from top to bottom: the measure, its coordinates, the expression, then the
+  dependency tree, where a full mark is a calculation and an outlined one a plain measure.
+- The generated MDX is coloured and folded to a few lines; *Show all* opens it.
+- Editors use the pane's colours instead of a neutral grey.
+- The query's target is shown next to *Run*. *Template* is only available on an empty editor,
+  since it replaces the text.
+- The boxes of fields laid out on the table are locked: hiding them was always refused.
+- Changing the AI key variable no longer hides the editor.
+- Tabs can be walked with the arrow keys; small texts and the focus ring are more contrasted.
+
+### Fixed
+
+- **F5 and Ctrl+Enter did nothing** in the query and calculation editors.
+- The dependency tree showed "Details" in place of the name of every plain measure.
+- Going from one PivotTable to another through an empty cell kept the fields, levels and
+  calculations of the first one on display.
+- The first tab shown never loaded its content by itself.
+- On a 300 px pane the header overflowed, and the "About" button was out of reach.
+
 ## [0.9.1] — 2026-11-17
 
 ### Fixed

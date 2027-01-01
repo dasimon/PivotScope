@@ -30,7 +30,7 @@ function onLocaleChange(event: Event) {
   <!-- Permanent header: visible from every tab, so you always know
        what you are acting on. -->
   <header class="pivot-header">
-    <div class="row">
+    <div class="bar" :class="{ 'has-update': update.status?.available }">
       <span class="wordmark"><ScopeMark :state="connected ? 'cube' : 'off'" /><b>PivotScope</b></span>
       <span style="flex: 1" />
 
@@ -54,12 +54,22 @@ function onLocaleChange(event: Event) {
         <option value="en">EN</option>
       </select>
 
-      <button class="ghost" :disabled="busy" :title="t('common.refresh')" @click="$emit('refresh')">
-        {{ busy ? t('common.reading') : t('common.refresh') }}
+      <!-- An icon: the pane follows the PivotTable by itself, this is the spare wheel,
+           and its label pushed "About" out of a 300 px pane. -->
+      <button
+        class="ghost icon"
+        :disabled="busy"
+        :title="t('common.refresh')"
+        :aria-label="t('common.refresh')"
+        @click="$emit('refresh')"
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3" />
+        </svg>
       </button>
 
       <button
-        class="ghost"
+        class="ghost icon"
         :title="t('about.title')"
         :aria-label="t('about.title')"
         :aria-expanded="showAbout"
@@ -73,8 +83,9 @@ function onLocaleChange(event: Event) {
 
     <p v-if="!context" class="muted">{{ t('header.readingContext') }}</p>
 
+    <!-- Short here: the tab below says what to do about it. -->
     <p v-else-if="!context.hasPivot || !context.isOlap" class="muted">
-      {{ describeDiagnostic(context, t) }}
+      {{ t('header.noTarget') }}
     </p>
 
     <!-- OLAP table whose connection could not be read: say it, rather than
@@ -83,17 +94,14 @@ function onLocaleChange(event: Event) {
       {{ describeDiagnostic(context, t) }}
     </p>
 
-    <!-- The target: server › catalog on one line, the cube on the next. -->
+    <!-- The target, one line like CubeScope's capsule: server › catalog › cube. -->
     <div v-else class="target" :title="t('header.title')">
-      <span class="target-line">
-        <span class="mono">{{ context.server ?? '—' }}</span>
-        <span class="target-sep">›</span>
-        <span>{{ context.catalog ?? '—' }}</span>
-      </span>
-      <span class="target-line target-cube">
-        <b>{{ context.cube ?? '—' }}</b>
-        <span class="target-meta">{{ t('header.fieldsCount', { n: context.fields.length }) }}</span>
-      </span>
+      <span class="mono">{{ context.server ?? '—' }}</span>
+      <span class="target-sep">›</span>
+      <span>{{ context.catalog ?? '—' }}</span>
+      <span class="target-sep">›</span>
+      <b>{{ context.cube ?? '—' }}</b>
+      <span class="target-meta">{{ t('header.fieldsCount', { n: context.fields.length }) }}</span>
     </div>
   </header>
 </template>
@@ -106,6 +114,30 @@ function onLocaleChange(event: Event) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.icon {
+  width: 28px;
+  padding: 0;
+}
+.icon svg {
+  display: block;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Excel already titles the pane: the name gives way to the update on a narrow one. */
+@media (max-width: 340px) {
+  .has-update .wordmark b {
+    display: none;
+  }
 }
 .wordmark {
   display: inline-flex;
@@ -142,32 +174,26 @@ function onLocaleChange(event: Event) {
 }
 .target {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 28px;
+  padding: 3px 10px;
   border: 1px solid var(--scope-line-2);
   border-radius: 6px;
   background: var(--scope-bg);
-  overflow: hidden;
   font-size: 12.5px;
-}
-.target-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 0 10px;
   overflow-wrap: anywhere;
-}
-.target-line + .target-line {
-  border-top: 1px solid var(--scope-line);
 }
 .target-sep {
   color: var(--scope-text-3);
 }
-.target-cube b {
+.target b {
   font-weight: 560;
 }
 .target-meta {
-  color: var(--scope-text-3);
+  margin-left: auto;
+  color: var(--scope-text-2);
   font-size: 11.5px;
 }
 </style>

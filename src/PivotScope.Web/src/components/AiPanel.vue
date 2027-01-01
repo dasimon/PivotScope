@@ -122,18 +122,24 @@ async function onAnswerClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="stack">
-    <h2>{{ t('ai.title') }}</h2>
+  <section class="section">
+    <div class="section-head">
+      <h2>{{ t('ai.title') }}</h2>
+      <!-- Set once, then left alone: it says which key is read, and opens the setting. -->
+      <button
+        v-if="configured"
+        class="ghost key-toggle"
+        :title="`${t('ai.keyReadFrom')} ${keyVariable}`"
+        :aria-expanded="keyOpen"
+        @click="toggleKey"
+      >
+        {{ t('ai.keyShort') }} <span class="mono">{{ keyVariable }}</span>
+      </button>
+    </div>
 
     <p v-if="!configured" class="notice warn">
       {{ t('ai.notConfigured', { var: keyVariable }) }}
     </p>
-    <div v-else class="row">
-      <span class="muted" style="flex: 1">
-        {{ t('ai.keyReadFrom') }} <span class="mono">{{ keyVariable }}</span>
-      </span>
-      <button class="ghost" :aria-expanded="keyOpen" @click="toggleKey">{{ t('ai.keyChange') }}</button>
-    </div>
 
     <div v-if="keyOpen" class="stack key">
       <label class="field-label" for="ai-key-variable">{{ t('ai.keyLabel') }}</label>
@@ -154,17 +160,16 @@ async function onAnswerClick(event: MouseEvent) {
       <small v-else class="muted">{{ keyNote || t('ai.keyHelp') }}</small>
     </div>
 
-    <template v-else>
-      <div class="row wrap">
-        <span class="field-label" style="flex: 1">
-          {{ t('ai.source') }}
-        </span>
+    <template v-if="configured">
+      <div class="section-head">
+        <span class="field-label" style="flex: 1">{{ t('ai.source') }}</span>
         <button class="secondary" :disabled="!context?.mdx" @click="useTableQuery">
           {{ t('ai.useTableQuery') }}
         </button>
       </div>
 
       <MdxEditor v-model="mdx" height="200px" />
+      <p class="muted">{{ t('ai.contextJoined') }}</p>
 
       <div v-if="previous !== null" class="row">
         <button class="secondary" @click="restorePrevious">{{ t('ai.restorePrevious') }}</button>
@@ -172,9 +177,9 @@ async function onAnswerClick(event: MouseEvent) {
 
       <div class="row wrap">
         <button
-          v-for="a in actions"
+          v-for="(a, i) in actions"
           :key="a.value"
-          class="secondary"
+          :class="{ secondary: i > 0 }"
           :disabled="!canRun"
           :title="a.hint"
           @click="emit('run', { action: a.value, mdx })"
@@ -189,12 +194,21 @@ async function onAnswerClick(event: MouseEvent) {
       <!-- eslint-disable-next-line vue/no-v-html -->
       <div v-if="html" class="markdown" aria-live="polite" @click="onAnswerClick" v-html="html" />
     </template>
-  </div>
+  </section>
 </template>
 
 <style scoped>
 .key { gap: 6px; padding: 8px 10px; background: var(--scope-bg-1); border-left: 3px solid var(--scope-line-2); border-radius: 4px; }
+.key-toggle { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .key-error { color: var(--scope-danger); }
+.markdown { line-height: 1.5; }
+.markdown :deep(p),
+.markdown :deep(ul),
+.markdown :deep(ol),
+.markdown :deep(.code),
+.markdown :deep(.table) { margin: 0 0 10px; }
+.markdown :deep(ul),
+.markdown :deep(ol) { padding-left: 18px; }
 .markdown :deep(pre) { overflow-x: auto; }
 .markdown :deep(code) { font-family: var(--font-mono); }
 .markdown :deep(h3),

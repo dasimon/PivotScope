@@ -61,7 +61,7 @@ async function openRepository() {
       <span v-if="info" class="leaf">{{ info.repository }}</span>
     </div>
 
-    <h2 style="margin: 4px 0 0">{{ t('update.title') }}</h2>
+    <h2>{{ t('update.title') }}</h2>
     <template v-if="update.status && !update.status.canUpdate">
       <p class="muted">{{ t('update.devBuild') }}</p>
     </template>
@@ -100,7 +100,7 @@ async function openRepository() {
       </div>
       <p v-if="update.status.available && !update.download" class="muted">{{ t('update.downloadHint') }}</p>
 
-      <label class="row" style="gap: 6px">
+      <label class="check">
         <input
           type="checkbox"
           :checked="update.autoCheck"
@@ -110,7 +110,7 @@ async function openRepository() {
       </label>
     </template>
 
-    <h2 style="margin: 4px 0 0">{{ t('about.thirdParty') }}</h2>
+    <h2>{{ t('about.thirdParty') }}</h2>
     <ul class="tree" style="padding-left: 0">
       <li v-for="c in components" :key="c.name" class="row">
         <span style="flex: 1">{{ c.name }}</span>
@@ -127,5 +127,8 @@ async function openRepository() {
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
+  /* The header does not scroll: unbounded, this would push the tabs off a short pane. */
+  max-height: 60vh;
+  overflow: auto;
 }
 </style>

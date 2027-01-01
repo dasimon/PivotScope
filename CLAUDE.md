@@ -41,9 +41,13 @@ code reuse**: PivotScope is MIT-licensed.
   `.mono`/`.leaf`/`.chip` use its MONO axis, Cascadia stays inside Monaco. The header carries the
   cube mark (`ScopeMark`: emerald when an OLAP PivotTable with a readable connection is under
   the cursor, outlined otherwise — PivotScope has no dev-server list, so no amber state) and the
-  target (server › catalog, then cube and field count). Section titles are quiet text with a
+  target on one line (server › catalog › cube, field count). Section titles are quiet text with a
   short emerald rule (`h2::before`); messages carry a left bar (`.notice` = nothing to do yet,
-  `.notice.warn` = read before acting, `.banner` = something failed).
+  `.notice.warn` = read before acting, `.banner` = something failed). One `.section` per task,
+  ruled off from the next; one filled button per intent (reload, delete… are `ghost`), red only
+  for an error or an armed confirmation. In the dependency tree a full rhombus is calculated (the
+  trail goes on), an outlined one is read from the cube as is. Monaco takes hex only: its colours
+  in `monaco-mdx.ts` repeat the tokens, as in CubeScope.
 
 - **Update (2026-11-04)**: CubeScope.Core's `Updates` (Lucarne's update core, generalised by
   `UpdateProduct`) drives `AddInUpdates`: one checker per Excel process, created on the first
@@ -166,6 +170,16 @@ code reuse**: PivotScope is MIT-licensed.
 - **Do not wrap Monaco in a `<label>`**: a label intercepts clicks
   and redirects focus to its first control, so Monaco can no longer take
   it. Use `.field` / `.field-label`.
+- **Several editors live in the pane: `addAction`, never `addCommand`.** `addCommand` registers
+  on the one keybinding service shared by every editor, without condition: the last one mounted
+  wins, and F5 in the query editor ran nothing (found 2027-01-01, same trap as CubeScope).
+- **`monaco.editor.colorize` turns spaces into non-breaking ones**: put plain spaces back,
+  otherwise names wrap anywhere and a hand-made selection pastes as invalid MDX.
+- **A `<details>` without `<summary>` shows the browser's own "Details"** and hides its content:
+  a tree leaf must not be wrapped in one.
+- **The pane can be seen without Excel**: define `window.chrome.webview`
+  (`postMessage`/`addEventListener`) before the page loads, answer the bridge methods with
+  fictitious data, and open the Vite server at 480 px (the pane's default width) and 300 px.
 - **Monaco auto-closes brackets**: typing `[` writes `[]`. A completion that
   inserts its own `]` produces `]]` — the replaced range must swallow the
   trailing bracket.
